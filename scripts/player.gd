@@ -4,6 +4,7 @@ signal hit
 signal no_ammo
 signal health_changed
 var screen_size # Size of the game window.
+var is_aiming := false
 
 @export var speed = 400 # How fast the player will move (pixels/sec).
 @export var bullet_scene: PackedScene
@@ -17,7 +18,7 @@ var is_dying := false
 var no_ammo_bool := false
 
 
-signal shoot(bullet, direction, location)
+signal shoot(bullet, rotation, location, direction)
 var last_direction: Vector2 = Vector2.UP
 var player_bullet_count: int = 0
 
@@ -30,42 +31,49 @@ func _ready() -> void:
 	hide()
 	$death_animation.hide()
 
+func _input(event):
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			is_aiming = event.pressed
+
+
 func movement(velocity):
+
+	if is_aiming:
+		var aim_direction = get_global_mouse_position() - global_position
+
+		if aim_direction.length_squared() > 0.001:
+			$AnimatedSprite2D.rotation = aim_direction.angle() + PI / 2
+
+	# Diagonal movement / aiming
 	if velocity.x != 0 and velocity.y != 0:
 		$AnimatedSprite2D.animation = "up"
-
-	# Up-right
-	if velocity.x > 0 and velocity.y < 0:
 		$AnimatedSprite2D.flip_h = false
-		$AnimatedSprite2D.flip_v = false
-		$AnimatedSprite2D.rotation = PI / 4
 
-	# Up-left
-	elif velocity.x < 0 and velocity.y < 0:
-		$AnimatedSprite2D.flip_h = false
-		$AnimatedSprite2D.flip_v = false
-		$AnimatedSprite2D.rotation = -PI / 4
+		if velocity.x > 0 and velocity.y < 0:
+			$AnimatedSprite2D.flip_v = false
+			$AnimatedSprite2D.rotation = PI / 4
 
-	# Down-right
-	elif velocity.x > 0 and velocity.y > 0:
-		$AnimatedSprite2D.flip_h = false
-		$AnimatedSprite2D.flip_v = true
-		$AnimatedSprite2D.rotation = -PI / 4
+		elif velocity.x < 0 and velocity.y < 0:
+			$AnimatedSprite2D.flip_v = false
+			$AnimatedSprite2D.rotation = -PI / 4
 
-	# Down-left
-	elif velocity.x < 0 and velocity.y > 0:
-		$AnimatedSprite2D.flip_h = false
-		$AnimatedSprite2D.flip_v = true
-		$AnimatedSprite2D.rotation = PI / 4
+		elif velocity.x > 0 and velocity.y > 0:
+			$AnimatedSprite2D.flip_v = true
+			$AnimatedSprite2D.rotation = -PI / 4
 
-# Horizontal movement
+		elif velocity.x < 0 and velocity.y > 0:
+			$AnimatedSprite2D.flip_v = true
+			$AnimatedSprite2D.rotation = PI / 4
+
+	# Horizontal
 	elif velocity.x != 0:
 		$AnimatedSprite2D.animation = "walk"
 		$AnimatedSprite2D.rotation = 0
 		$AnimatedSprite2D.flip_v = false
 		$AnimatedSprite2D.flip_h = velocity.x < 0
 
-# Vertical movement
+	# Vertical
 	elif velocity.y != 0:
 		$AnimatedSprite2D.animation = "up"
 		$AnimatedSprite2D.rotation = 0
@@ -87,19 +95,20 @@ Degrees        Radians
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-	var velocity = Vector2.ZERO # The player's movement vector.
-	if Input.is_action_pressed("move_right"):
-		velocity.x += 1
-	if Input.is_action_pressed("move_left"):
-		velocity.x -= 1
-	if Input.is_action_pressed("move_down"):
-		velocity.y += 1
-	if Input.is_action_pressed("move_up"):
-		velocity.y -= 1
-	
+	var velocity = Vector2.ZERO
+
+	if not is_aiming:
+		if Input.is_action_pressed("move_right"):
+			velocity.x += 1
+		if Input.is_action_pressed("move_left"):
+			velocity.x -= 1
+		if Input.is_action_pressed("move_down"):
+			velocity.y += 1
+		if Input.is_action_pressed("move_up"):
+			velocity.y -= 1
+
 	if velocity.length() > 0:
 		last_direction = velocity.normalized()
-	if velocity.length() > 0:
 		velocity = velocity.normalized() * speed
 		$AnimatedSprite2D.play()
 	else:
@@ -107,7 +116,7 @@ func _process(delta: float) -> void:
 
 	position += velocity * delta
 	position = position.clamp(Vector2.ZERO, screen_size)
-	
+
 	if Input.is_action_just_pressed("shoot"):
 		fire_and_lose_ammo()
 
@@ -116,9 +125,19 @@ func _process(delta: float) -> void:
 func fire_and_lose_ammo() -> void:
 	if no_ammo_bool:
 		return
-	if ammo != 0:
+
+	if ammo > 0:
 		ammo = max(ammo - 1, 0)
-		shoot.emit(bullet_scene, rotation, position, last_direction)
+		var shoot_direction = last_direction
+		
+		if is_aiming:
+			shoot_direction = (get_global_mouse_position() - global_position).normalized()
+		shoot.emit(
+			bullet_scene,
+			shoot_direction.angle(),
+			global_position,
+			shoot_direction
+		)
 	else:
 		print("no ammo")
 		no_ammo.emit()

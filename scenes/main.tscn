@@ -7,6 +7,7 @@
 [ext_resource type="AudioStream" uid="uid://bwot0bsx0t4kp" path="res://art/House In a Forest Loop.ogg" id="5_7mycd"]
 [ext_resource type="AudioStream" uid="uid://lp4kk4rhjao4" path="res://art/gameover.wav" id="6_272bh"]
 [ext_resource type="PackedScene" uid="uid://b1cfhym4jxmwx" path="res://scenes/ammo_crate.tscn" id="7_o6xl0"]
+[ext_resource type="PackedScene" uid="uid://dl1hfriwgg1op" path="res://scenes/crosshair.tscn" id="8_tipki"]
 
 [sub_resource type="Curve2D" id="Curve2D_1bvp3"]
 _data = {
@@ -18,6 +19,7 @@ point_count = 8
 script = ExtResource("1_0xm2m")
 mob_scene = ExtResource("2_h2yge")
 ammo_scene = ExtResource("7_o6xl0")
+debug_mode = true
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1380504063]
 anchors_preset = 15
@@ -70,6 +72,17 @@ position = Vector2(-124, -71)
 
 [node name="AmmoSpawn2" type="Marker2D" parent="AmmoSpawns" unique_id=1534516876]
 position = Vector2(124, -71)
+
+[node name="Crosshair" parent="." unique_id=1501228850 instance=ExtResource("8_tipki")]
+
+[node name="debug1" type="Marker2D" parent="." unique_id=1073906151]
+position = Vector2(189, 219)
+
+[node name="debug2" type="Marker2D" parent="." unique_id=693049830]
+position = Vector2(355, 217)
+
+[node name="debug3" type="Marker2D" parent="." unique_id=1703203046]
+position = Vector2(488, 226)
 
 [connection signal="timeout" from="MobTimer" to="." method="_on_mob_timer_timeout"]
 [connection signal="timeout" from="ScoreTimer" to="." method="_on_score_timer_timeout"]

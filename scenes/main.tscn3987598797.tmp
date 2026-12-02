@@ -1,0 +1,94 @@
+[gd_scene format=3 uid="uid://b43kfbfhjt67c"]
+
+[ext_resource type="Script" uid="uid://c44dbivtg8dv2" path="res://scripts/main.gd" id="1_0xm2m"]
+[ext_resource type="PackedScene" uid="uid://68apfnli7dh" path="res://scenes/mob.tscn" id="2_h2yge"]
+[ext_resource type="PackedScene" uid="uid://kksifcmoq3di" path="res://scenes/player.tscn" id="3_h2yge"]
+[ext_resource type="PackedScene" uid="uid://c1dcrpvi8ac6y" path="res://scenes/hud.tscn" id="4_1bvp3"]
+[ext_resource type="AudioStream" uid="uid://bwot0bsx0t4kp" path="res://art/House In a Forest Loop.ogg" id="5_7mycd"]
+[ext_resource type="AudioStream" uid="uid://lp4kk4rhjao4" path="res://art/gameover.wav" id="6_272bh"]
+[ext_resource type="PackedScene" uid="uid://b1cfhym4jxmwx" path="res://scenes/ammo_crate.tscn" id="7_o6xl0"]
+[ext_resource type="PackedScene" uid="uid://dl1hfriwgg1op" path="res://scenes/crosshair.tscn" id="8_tipki"]
+
+[sub_resource type="Curve2D" id="Curve2D_1bvp3"]
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, -1, -5, 0, 0, 0, 0, 479, -2, 0, 0, 0, 0, 718, -1, 0, 0, 0, 0, 720, 377, 0, 0, 0, 0, 723, 721, 0, 0, 0, 0, 479, 720, 0, 0, 0, 0, -5, 717, 0, 0, 0, 0, -1, -5)
+}
+point_count = 8
+
+[node name="Main" type="Node" unique_id=1602575958]
+script = ExtResource("1_0xm2m")
+mob_scene = ExtResource("2_h2yge")
+ammo_scene = ExtResource("7_o6xl0")
+debug_mode = true
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1380504063]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.3294775, 0.7219644, 0.72814137, 1)
+
+[node name="MobTimer" type="Timer" parent="." unique_id=1682408940]
+wait_time = 0.5
+
+[node name="ScoreTimer" type="Timer" parent="." unique_id=1141610547]
+
+[node name="StartTimer" type="Timer" parent="." unique_id=1585528376]
+wait_time = 2.0
+one_shot = true
+
+[node name="StartPosition" type="Marker2D" parent="." unique_id=1901374155]
+position = Vector2(240, 450)
+
+[node name="MobPath" type="Path2D" parent="." unique_id=2132891956]
+curve = SubResource("Curve2D_1bvp3")
+
+[node name="MobSpawnLocation" type="PathFollow2D" parent="MobPath" unique_id=339111044]
+position = Vector2(-1, -5)
+rotation = 0.0062499186
+
+[node name="Player" parent="." unique_id=827172220 instance=ExtResource("3_h2yge")]
+
+[node name="HUD" parent="." unique_id=156967465 instance=ExtResource("4_1bvp3")]
+
+[node name="Music" type="AudioStreamPlayer2D" parent="." unique_id=1445823687]
+stream = ExtResource("5_7mycd")
+parameters/looping = true
+
+[node name="DeathSound" type="AudioStreamPlayer2D" parent="." unique_id=760714682]
+stream = ExtResource("6_272bh")
+
+[node name="Bullets" type="Node2D" parent="." unique_id=1380812705]
+
+[node name="AmmoSpawns" type="Marker2D" parent="." unique_id=1176513613]
+position = Vector2(360, 238)
+
+[node name="AmmoSpawn1" type="Marker2D" parent="AmmoSpawns" unique_id=1377683826]
+position = Vector2(-2, 375)
+
+[node name="AmmoSpawn3" type="Marker2D" parent="AmmoSpawns" unique_id=810154764]
+position = Vector2(-124, -71)
+
+[node name="AmmoSpawn2" type="Marker2D" parent="AmmoSpawns" unique_id=1534516876]
+position = Vector2(124, -71)
+
+[node name="Crosshair" parent="." unique_id=1501228850 instance=ExtResource("8_tipki")]
+
+[node name="debug1" type="Marker2D" parent="." unique_id=1073906151]
+position = Vector2(189, 219)
+
+[node name="debug2" type="Marker2D" parent="." unique_id=693049830]
+position = Vector2(355, 217)
+
+[node name="debug3" type="Marker2D" parent="." unique_id=1703203046]
+position = Vector2(488, 226)
+
+[connection signal="timeout" from="MobTimer" to="." method="_on_mob_timer_timeout"]
+[connection signal="timeout" from="ScoreTimer" to="." method="_on_score_timer_timeout"]
+[connection signal="timeout" from="StartTimer" to="." method="_on_start_timer_timeout"]
+[connection signal="health_changed" from="Player" to="." method="update_player_health"]
+[connection signal="hit" from="Player" to="." method="game_over"]
+[connection signal="no_ammo" from="Player" to="." method="spawn_ammo"]
+[connection signal="shoot" from="Player" to="." method="_on_player_shoot"]
+[connection signal="start_game" from="HUD" to="." method="new_game"]

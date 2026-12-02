@@ -9,6 +9,8 @@ var kill_count: int = 0
 @onready var ammo_spawns: Marker2D = $AmmoSpawns
 
 var mob_count: int = 0
+func _ready():
+	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 
 "We emit a signal in the player script, we click the player child node here and create the signal connection
 then when hit, game over runs"
@@ -104,9 +106,12 @@ func _on_mob_timer_timeout() -> void:
 func _on_player_shoot(Bullet, player_rotation, location, last_direction):
 	var spawned_bullet = Bullet.instantiate()
 	add_child(spawned_bullet)
+	spawned_bullet.global_position = location
 	spawned_bullet.rotation = player_rotation
-	spawned_bullet.position = location
 	spawned_bullet.direction = last_direction
+	#spawned_bullet.rotation = player_rotation
+	#spawned_bullet.position = location
+	#spawned_bullet.direction = last_direction
 
 func _on_score_timer_timeout() -> void:
 	score += 1
