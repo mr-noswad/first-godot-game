@@ -6,7 +6,7 @@ extends Node
 @onready var healthbar = $HUD/HealthBar
 var score
 var kill_count: int = 0
-@onready var ammo_spawn: Marker2D = $AmmoSpawn
+@onready var ammo_spawns: Marker2D = $AmmoSpawns
 
 var mob_count: int = 0
 
@@ -21,8 +21,12 @@ func game_over() -> void:
 	
 func spawn_ammo():
 	var crate = ammo_scene.instantiate()
-	add_child(crate)
-	crate.global_position = ammo_spawn.global_position
+	get_parent().add_child(crate)
+
+	var spawn_points = ammo_spawns.get_children()
+	var random_spawn = spawn_points.pick_random()
+	print("Selected spawn: ", random_spawn.name)
+	crate.global_position = random_spawn.global_position
 
 func spawn_debug_mobs() -> void:
 	if debug_mode:
