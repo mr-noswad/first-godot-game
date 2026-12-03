@@ -5,7 +5,7 @@ var score
 # Called when the node enters the scene tree for the first time.
 
 var mob_count: int = 0
-
+var kill_count: int = 0
 func _ready() -> void:
 	pass
 
@@ -27,12 +27,17 @@ func new_game():
 	
 
 func spawn_debug_mobs() -> void:
-	var spawn_positions = [$debug1.global_position, $debug2.global_position ,$debug3.global_position]
+	var spawn_positions = [$debug1.global_position, $debug2.global_position, $debug3.global_position]
+
 	for spawns in spawn_positions:
 		var mob = mob_scene.instantiate()
 		add_child(mob)
 		mob.global_position = spawns
-
+		mob.mob_death.connect(update_kill_count)
+		
+func update_kill_count() -> void:
+	kill_count += 1
+	$HUD.update_kill_count(kill_count)
 
 func _on_player_shoot(Bullet, player_rotation, location, last_direction):
 	var spawned_bullet = Bullet.instantiate()

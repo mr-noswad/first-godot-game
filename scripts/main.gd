@@ -1,137 +1,209 @@
+
 extends Node
+
+# ============================================================
+# EXPORTS & VARIABLES
+# ============================================================
 
 @export var mob_scene: PackedScene
 @export var ammo_scene: PackedScene
 @export var debug_mode: bool = false
+
 @onready var healthbar = $HUD/HealthBar
-var score
-var kill_count: int = 0
 @onready var ammo_spawns: Marker2D = $AmmoSpawns
 
+var score: int = 0
+var kill_count: int = 0
 var mob_count: int = 0
-func _ready():
+var debug_mobs: Dictionary = {}
+
+# ============================================================
+# INITIALISATION
+# ============================================================
+
+func _ready() -> void:
+	# Removes default mouse cursor
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 
-"We emit a signal in the player script, we click the player child node here and create the signal connection
-then when hit, game over runs"
+# ============================================================
+# GAME MANAGEMENT
+# ============================================================
+
 func game_over() -> void:
 	$ScoreTimer.stop()
 	$MobTimer.stop()
 	$HUD.show_game_over()
 	$Music.stop()
 	$DeathSound.play()
-	
-func spawn_ammo():
-	var crate = ammo_scene.instantiate()
-	get_parent().add_child(crate)
 
-	var spawn_points = ammo_spawns.get_children()
-	var random_spawn = spawn_points.pick_random()
-	print("Selected spawn: ", random_spawn.name)
-	crate.global_position = random_spawn.global_position
 
-func spawn_debug_mobs() -> void:
-	if debug_mode:
-		var spawn_positions = [$debug1.global_position, $debug2.global_position ,$debug3.global_position]
-		for spawns in spawn_positions:
-			var mob = mob_scene.instantiate()
-			add_child(mob)
-			mob.global_position = spawns
-	
-func new_game():
-	"""
-	We want the players health to be apart of the hud. We add the healthbar as a child to the hud. 
-	We call that child node with the var at the top. we already added the HUD node to the scene. 
-	We init that health bar with the players max health below. 
-	
-	in take_damage we 
-	health_changed.emit(health)
-	
-	Then we connect that signal to here from the player node in main
-	
-	func update_player_health(new_health):
-	healthbar.health = new_health
-	"""
+func new_game() -> void:
+	# Initialise player health
 	healthbar.init_health($Player.max_health)
+
+	# Remove existing mobs
 	get_tree().call_group("mobs", "queue_free")
+
+	# Reset game variables
 	score = 0
+	kill_count = 0
+	mob_count = 0
+
+	# Reset HUD
+	$HUD.update_score(score)
+	$HUD.update_kill_count(kill_count)
+
+	# Start player and game
 	$Player.start($StartPosition.position)
 	$StartTimer.start()
-	$HUD.update_score(score)
+
 	$HUD.show_message("Get Ready")
 	$Music.play()
+
+	# Spawn debug mobs if debug mode is enabled
 	spawn_debug_mobs()
 
+
+# ============================================================
+# MOB SPAWNING
+# ============================================================
+
+func spawn_debug_mobs() -> void:
+	if not debug_mode:
+		return
+
+	var spawn_points = [$debug1, $debug2, $debug3]
+
+	for spawn_point in spawn_points:
+		spawn_debug_mob(spawn_point)
+
+func spawn_debug_mob(spawn_point: Marker2D) -> void:
+	var mob = mob_scene.instantiate()
+
+	mob.set_health(kill_count)
+
+	add_child(mob)
+	mob.global_position = spawn_point.global_position
+
+	debug_mobs[spawn_point] = mob
+
+	mob.mob_death.connect(
+		func():
+			update_kill_count()
+			debug_mobs.erase(spawn_point)
+			spawn_debug_mob.call_deferred(spawn_point)
+	)
+
 func _on_mob_timer_timeout() -> void:
+	# Prevent normal spawning during debug mode
 	if debug_mode:
 		return
+
 	var mob = mob_scene.instantiate()
 	mob_count += 1
-	"""
-	We int mob number in mob then we have access to its variables
-	"""
-	mob.mob_number = mob_count
-	LoggerGlobal.info(
-	"Mob #" + str(mob.mob_number) + " spawned | ID: " + str(mob.get_instance_id())
-)
 
-	# Choose a random location on Path2D.
+	# Set mob properties
+	mob.set_health(kill_count)
+	mob.mob_number = mob_count
+
+	LoggerGlobal.info(
+		"Mob #" + str(mob.mob_number) + " spawned | ID: " + str(mob.get_instance_id())
+	)
+
+	# Choose a random location on Path2D
 	var mob_spawn_location = $MobPath/MobSpawnLocation
 	mob_spawn_location.progress_ratio = randf()
 
-	# Set the mob's position to the random location.
+	# Set mob position
 	mob.position = mob_spawn_location.position
 
-	# Set the mob's direction perpendicular to the path direction.
+	# Set direction perpendicular to the path
 	var direction = mob_spawn_location.rotation + PI / 2
 
-	# Add some randomness to the direction.
+	# Add directional randomness
 	direction += randf_range(-PI / 4, PI / 4)
 	mob.rotation = direction
 
-	# Choose the velocity for the mob.
-	var velocity = Vector2(randf_range(150.0, 250.0), 0.0)
+	# Set mob velocity
+	
+	var velocity = set_velocity_after_kill()
 	mob.linear_velocity = velocity.rotated(direction)
-	
-	
-	# Spawn the mob by adding it to the Main scene.
+
+	# Add mob to Main scene
 	add_child(mob)
-	
-	"""
-	We connect the signals at runtime. SCENE SIGNAL CONNECT (NODE FUNCTION)
-	We remove the () at the end so it does not get run instantly
-	"""
+
+	# Connect mob death signal
 	mob.mob_death.connect(update_kill_count)
 
-func _on_player_shoot(Bullet, player_rotation, location, last_direction):
+func set_velocity_after_kill():
+	if kill_count > 0 and kill_count % 10 == 0:
+		var velocity = Vector2(randf_range(250.0, 350.0), 0.0)
+		return velocity
+	else:
+		var velocity = Vector2(randf_range(150.0, 250.0), 0.0)
+		return velocity
+# ============================================================
+# AMMO SPAWNING
+# ============================================================
+
+func spawn_ammo() -> void:
+	var crate = ammo_scene.instantiate()
+	get_parent().add_child(crate)
+
+	crate.ammo_picked_up.connect(_on_ammo_picked_up)
+	var spawn_points = ammo_spawns.get_children()
+	var random_spawn = spawn_points.pick_random()
+
+	print("Selected spawn: ", random_spawn.name)
+
+	crate.global_position = random_spawn.global_position
+
+func _on_ammo_picked_up() -> void:
+	print("Ammo crate collected!")
+# ============================================================
+# PLAYER & BULLET MANAGEMENT
+# ============================================================
+
+func _on_player_shoot(Bullet, player_rotation, location, last_direction) -> void:
 	var spawned_bullet = Bullet.instantiate()
+
 	add_child(spawned_bullet)
+
 	spawned_bullet.global_position = location
 	spawned_bullet.rotation = player_rotation
 	spawned_bullet.direction = last_direction
-	#spawned_bullet.rotation = player_rotation
-	#spawned_bullet.position = location
-	#spawned_bullet.direction = last_direction
+
+
+func update_player_health(new_health) -> void:
+	healthbar.health = new_health
+
+
+# ============================================================
+# SCORE & KILL MANAGEMENT
+# ============================================================
 
 func _on_score_timer_timeout() -> void:
 	score += 1
 	$HUD.update_score(score)
 
-func _on_start_timer_timeout() -> void:
-	$MobTimer.start()
-	$ScoreTimer.start()
 
 func update_kill_count() -> void:
 	kill_count += 1
 	$HUD.update_kill_count(kill_count)
 
-func update_player_health(new_health):
-	healthbar.health = new_health
-	
+func _on_player_current_ammo_main(ammo: int) -> void:
+	$HUD.update_ammo(ammo)
+
+# ============================================================
+# TIMER MANAGEMENT
+# ============================================================
+
+func _on_start_timer_timeout() -> void:
+	$MobTimer.start()
+	$ScoreTimer.start()
 
 
-
-# ==================================================_on_player_health_changed==========
+# ============================================================
 # COLLISION LAYERS & MASKS
 # ============================================================
 #

@@ -81,5 +81,12 @@ offset_right = 390.17642
 offset_bottom = 25.396973
 rotation = 0.0
 
+[node name="AmmoCounter" type="Label" parent="." unique_id=2093341756]
+offset_left = 301.0
+offset_top = 22.0
+offset_right = 354.0
+offset_bottom = 45.0
+text = "AMMO:"
+
 [connection signal="pressed" from="StartButton" to="." method="_on_start_button_pressed"]
 [connection signal="timeout" from="MessageTimer" to="." method="_on_message_timer_timeout"]

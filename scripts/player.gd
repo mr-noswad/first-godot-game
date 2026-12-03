@@ -4,18 +4,20 @@ signal hit
 signal no_ammo
 signal health_changed
 var screen_size # Size of the game window.
-var is_aiming := false
+
 
 @export var speed = 400 # How fast the player will move (pixels/sec).
 @export var bullet_scene: PackedScene
 @export var max_health: int = 100
 @export var max_ammo: int = 10
-
+signal current_ammo_main(ammo: int)
 
 var health: int
 var ammo: int
 var is_dying := false
 var no_ammo_bool := false
+
+var is_aiming := false
 
 
 signal shoot(bullet, rotation, location, direction)
@@ -27,6 +29,7 @@ func _ready() -> void:
 	LoggerGlobal.info("Player script is running")
 	health = max_health
 	ammo = max_ammo
+	current_ammo_main.emit(ammo)
 	screen_size = get_viewport_rect().size # If you change this it should be a camera2d node and have the script there.
 	hide()
 	$death_animation.hide()
@@ -128,6 +131,7 @@ func fire_and_lose_ammo() -> void:
 
 	if ammo > 0:
 		ammo = max(ammo - 1, 0)
+		current_ammo_main.emit(ammo)
 		var shoot_direction = last_direction
 		
 		if is_aiming:

@@ -19,7 +19,6 @@ point_count = 8
 script = ExtResource("1_0xm2m")
 mob_scene = ExtResource("2_h2yge")
 ammo_scene = ExtResource("7_o6xl0")
-debug_mode = true
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1380504063]
 anchors_preset = 15
@@ -87,6 +86,7 @@ position = Vector2(488, 226)
 [connection signal="timeout" from="MobTimer" to="." method="_on_mob_timer_timeout"]
 [connection signal="timeout" from="ScoreTimer" to="." method="_on_score_timer_timeout"]
 [connection signal="timeout" from="StartTimer" to="." method="_on_start_timer_timeout"]
+[connection signal="current_ammo_main" from="Player" to="." method="_on_player_current_ammo_main"]
 [connection signal="health_changed" from="Player" to="." method="update_player_health"]
 [connection signal="hit" from="Player" to="." method="game_over"]
 [connection signal="no_ammo" from="Player" to="." method="spawn_ammo"]
